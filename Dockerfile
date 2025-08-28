@@ -3,9 +3,10 @@ FROM richarvey/nginx-php-fpm:latest
 COPY . .
 
 # Install Node (example: Node 18 LTS)
-RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
- && apt-get install -y nodejs \
- && npm -v && node -v
+# Alpine-only install
+RUN apk add --no-cache nodejs npm
+# (optional) verify
+RUN node -v && npm -v
 
 # Image config
 ENV SKIP_COMPOSER 1
