@@ -2,6 +2,11 @@ FROM richarvey/nginx-php-fpm:latest
 
 COPY . .
 
+# Install Node (example: Node 18 LTS)
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+ && apt-get install -y nodejs \
+ && npm -v && node -v
+
 # Image config
 ENV SKIP_COMPOSER 1
 ENV WEBROOT /var/www/html/public
