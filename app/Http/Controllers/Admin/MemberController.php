@@ -17,6 +17,7 @@ class MemberController extends Controller
     {
         return [
             'name' => 'required|string|max:255',
+            "nickname" => 'nullable|string|max:100',
             'phone' => 'required|string|max:15',
             'type' => 'required|in:jemaat,pelayan',
             'address' => 'nullable|string|max:255',
@@ -194,7 +195,7 @@ class MemberController extends Controller
         $query = Member::query()
             ->where(function ($qb) use ($q) {
                 $qb->where('name', 'like', "%{$q}%")
-                    ->orWhere('phone', 'like', "%{$q}%");
+                    ->orWhere('nickname', 'like', "%{$q}%");
             });
 
         // Optional: exclude those who already checked-in for this sermon
@@ -207,13 +208,13 @@ class MemberController extends Controller
         $members = $query
             ->orderBy('name')
             ->limit(15)
-            ->get(['id', 'name', 'phone']);
+            ->get(['id', 'name', 'nickname']);
 
         return response()->json([
             'data' => $members->map(fn($m) => [
                 'id'    => $m->id,
                 'name'  => $m->name,
-                'phone' => $m->phone,
+                'nickname' => $m->nickname,
             ]),
         ]);
     }
