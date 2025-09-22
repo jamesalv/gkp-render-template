@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use App\Models\Sermon;
 use App\Models\AttendanceRecord;
 use PhpOption\None;
+use Illuminate\Support\Facades\DB;
 
 class MemberController extends Controller
 {
@@ -34,9 +35,27 @@ class MemberController extends Controller
         $search = request('search');
 
         $members = Member::when($search, function ($query, $search) {
-            return $query->where('name', 'like', "%{$search}%");
+            // Use trigram similarity search instead of basic LIKE
+            $searchTerm = trim($search);
+            
+            return $query->whereRaw(
+                'similarity(immutable_unaccent(lower(name)), immutable_unaccent(lower(?))) > 0.3 
+                 OR similarity(immutable_unaccent(lower(nickname)), immutable_unaccent(lower(?))) > 0.3
+                 OR immutable_unaccent(lower(name)) ILIKE immutable_unaccent(lower(?))
+                 OR immutable_unaccent(lower(nickname)) ILIKE immutable_unaccent(lower(?))',
+                [$searchTerm, $searchTerm, "%{$searchTerm}%", "%{$searchTerm}%"]
+            )->orderByRaw(
+                'GREATEST(
+                    similarity(immutable_unaccent(lower(name)), immutable_unaccent(lower(?))),
+                    similarity(immutable_unaccent(lower(nickname)), immutable_unaccent(lower(?)))
+                ) DESC',
+                [$searchTerm, $searchTerm]
+            );
         })
-            ->latest('created_at')
+            ->when(!$search, function ($query) {
+                // Only apply default ordering when not searching
+                return $query->latest('created_at');
+            })
             ->paginate(10);
 
         // Add this query to get the follow-up records
@@ -47,7 +66,7 @@ class MemberController extends Controller
 
         return view('admin.members.index', [
             'members' => $members,
-            'followUpRecords' => $followUpRecords, // <-- Pass the data to the view
+            'followUpRecords' => $followUpRecords,
         ]);
     }
 
@@ -192,11 +211,16 @@ class MemberController extends Controller
             return response()->json(['data' => []]);
         }
 
-        $query = Member::query()
-            ->where(function ($qb) use ($q) {
-                $qb->where('name', 'like', "%{$q}%")
-                    ->orWhere('nickname', 'like', "%{$q}%");
-            });
+        $query = Member::query();
+
+        // Use trigram search with fuzzy matching
+        $query->whereRaw(
+            'similarity(immutable_unaccent(lower(name)), immutable_unaccent(lower(?))) > 0.3 
+             OR similarity(immutable_unaccent(lower(nickname)), immutable_unaccent(lower(?))) > 0.3
+             OR immutable_unaccent(lower(name)) ILIKE immutable_unaccent(lower(?))
+             OR immutable_unaccent(lower(nickname)) ILIKE immutable_unaccent(lower(?))',
+            [$q, $q, "%{$q}%", "%{$q}%"]
+        );
 
         // Optional: exclude those who already checked-in for this sermon
         if (!empty($sermonId)) {
@@ -206,7 +230,13 @@ class MemberController extends Controller
         }
 
         $members = $query
-            ->orderBy('name')
+            ->orderByRaw(
+                'GREATEST(
+                    similarity(immutable_unaccent(lower(name)), immutable_unaccent(lower(?))),
+                    similarity(immutable_unaccent(lower(nickname)), immutable_unaccent(lower(?)))
+                ) DESC',
+                [$q, $q]
+            )
             ->limit(15)
             ->get(['id', 'name', 'nickname']);
 
