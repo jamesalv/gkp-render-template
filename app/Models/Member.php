@@ -14,7 +14,7 @@ class Member extends Model
     protected $table = 'members';
 
     // Fields you can fill
-    protected $fillable = ['name', 'phone', 'address', 'birth_date', 'last_attendance', 'qr_code_path', 'type', 'description'];
+    protected $fillable = ['name', 'nickname', 'phone', 'address', 'birth_date', 'last_attendance', 'qr_code_path', 'type', 'description'];
 
     // Attributes to cast
     protected $casts = [

@@ -119,6 +119,7 @@
                                         <thead class="table-dark">
                                             <tr>
                                                 <th>Nama</th>
+                                                <th>Nama Panggilan</th>
                                                 <th>Tipe</th>
                                                 <th>Nomor Telepon</th>
                                                 <th>Kehadiran Terakhir</th>
@@ -130,6 +131,13 @@
                                                 <tr>
                                                     <td>
                                                         <strong>{{ $member->name }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        @if ($member->nickname)
+                                                            {{ $member->nickname }}
+                                                        @else
+                                                            <span class="text-muted">-</span>
+                                                        @endif
                                                     </td>
                                                     <td>
                                                         <span

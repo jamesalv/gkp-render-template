@@ -104,6 +104,24 @@
 
                     {{-- Right Column --}}
                     <div class="col-md-6">
+                        {{-- Nickname Field --}}
+                        <div class="form-group">
+                            <label for="nickname">Nama Panggilan</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-user"></i>
+                                    </span>
+                                </div>
+                                <input type="text" class="form-control @error('nickname') is-invalid @enderror"
+                                    id="nickname" name="nickname" placeholder="Masukkan nama panggilan (opsional)"
+                                    >
+                                @error('nickname')
+                                    <span class="invalid-feedback">{{ $message }}</span>
+                                @enderror
+                            </div>
+                        </div>
+
                         {{-- Birth Date Field --}}
                         <div class="form-group">
                             <label for="birth_date">Tanggal Lahir</label>

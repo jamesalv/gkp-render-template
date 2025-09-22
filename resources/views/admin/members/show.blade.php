@@ -34,6 +34,13 @@
                         <h2 class="display-5 mb-0" style="font-weight: 600;">
                             {{ $member->name }}
                         </h2>
+                        <h3 class="h4 text-muted mt-1">
+                            @if ($member->nickname)
+                                {{ $member->nickname }}
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
+                        </h3>
                     </div>
                 </div>
             </div>
