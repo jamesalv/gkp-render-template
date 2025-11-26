@@ -72,17 +72,26 @@
                                     <tr>
                                         <th>Nama Jemaat</th>
                                         <th>Waktu Check-in</th>
+                                        <th style="width: 80px;">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse ($sermon->attendanceRecords->sortByDesc('checkin_time') as $record)
-                                        <tr>
+                                        <tr data-record-id="{{ $record->id }}">
                                             <td>{{ $record->member->name ?? 'Jemaat Tidak Dikenal' }}</td>
                                             <td>{{ $record->checkin_time->format('H:i:s') }}</td>
+                                            <td>
+                                                <button class="btn btn-danger btn-sm delete-attendance-btn" 
+                                                        data-record-id="{{ $record->id }}"
+                                                        data-member-name="{{ $record->member->name ?? 'Jemaat Tidak Dikenal' }}"
+                                                        title="Hapus record">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
                                         </tr>
                                     @empty
                                         <tr id="no-attendees-row">
-                                            <td colspan="2" class="text-center">Belum ada yang check-in.</td>
+                                            <td colspan="3" class="text-center">Belum ada yang check-in.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -228,9 +237,18 @@
             }
 
             const newRow = tableBody.insertRow(0);
+            newRow.setAttribute('data-record-id', attendee.attendance_record_id);
             newRow.innerHTML = `
                 <td>${attendee.member_name}</td>
                 <td>${attendee.checkin_time}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm delete-attendance-btn" 
+                            data-record-id="${attendee.attendance_record_id}"
+                            data-member-name="${attendee.member_name}"
+                            title="Hapus record">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
             `;
             attendanceCountEl.textContent = parseInt(attendanceCountEl.textContent) + 1;
         }
@@ -352,6 +370,70 @@
                 memberSearchInput.value = '';
                 clearManualUI();
             }, 300);
+        });
+
+        // ===== Delete Attendance Record =====
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.delete-attendance-btn')) {
+                const btn = e.target.closest('.delete-attendance-btn');
+                const recordId = btn.dataset.recordId;
+                const memberName = btn.dataset.memberName;
+
+                if (!confirm(`Apakah Anda yakin ingin menghapus record kehadiran untuk ${memberName}?`)) {
+                    return;
+                }
+
+                // Disable button during deletion
+                btn.disabled = true;
+
+                fetch(`{{ route('admin.attendance.destroy', ':id') }}`.replace(':id', recordId), {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            // Remove row from table
+                            const row = document.querySelector(`tr[data-record-id="${recordId}"]`);
+                            if (row) {
+                                row.remove();
+                            }
+
+                            // Update attendance count
+                            const attendanceCountEl = document.getElementById('attendance-count');
+                            const newCount = parseInt(attendanceCountEl.textContent) - 1;
+                            attendanceCountEl.textContent = newCount;
+
+                            // Show "no attendees" row if count is 0
+                            if (newCount === 0) {
+                                const tableBody = document.querySelector("#attendance-table tbody");
+                                const noAttendeesRow = document.createElement('tr');
+                                noAttendeesRow.id = 'no-attendees-row';
+                                noAttendeesRow.innerHTML = '<td colspan="3" class="text-center">Belum ada yang check-in.</td>';
+                                tableBody.appendChild(noAttendeesRow);
+                            }
+
+                            // Show success feedback
+                            feedbackEl.style.color = 'green';
+                            feedbackEl.textContent = 'Record berhasil dihapus!';
+                            setTimeout(() => {
+                                feedbackEl.textContent = '';
+                            }, 3000);
+                        } else {
+                            alert('Gagal menghapus record: ' + (data.message || 'Unknown error'));
+                            btn.disabled = false;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Terjadi kesalahan saat menghapus record.');
+                        btn.disabled = false;
+                    });
+            }
         });
     </script>
 @endsection

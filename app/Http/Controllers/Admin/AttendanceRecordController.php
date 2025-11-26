@@ -61,4 +61,24 @@ class AttendanceRecordController extends Controller
             ], 422);
         }
     }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(AttendanceRecord $attendanceRecord): JsonResponse
+    {
+        try {
+            $attendanceRecord->delete();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Attendance record deleted successfully.'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to delete attendance record.'
+            ], 500);
+        }
+    }
 }

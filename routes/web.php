@@ -22,6 +22,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::get('attendance', [AttendanceRecordController::class, 'index'])->name('attendance.index');
     Route::post('attendance', [AttendanceRecordController::class, 'store'])->name('attendance.store');
+    Route::delete('attendance/{attendanceRecord}', [AttendanceRecordController::class, 'destroy'])->name('attendance.destroy');
 });
 
 require __DIR__ . '/auth.php';
